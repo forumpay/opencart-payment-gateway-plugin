@@ -14,8 +14,8 @@ use ForumPay\PaymentGateway\OpenCartExtension\Model\CheckoutTransactions;
 use ForumPay\PaymentGateway\OpenCartExtension\Model\Configuration;
 use ForumPay\PaymentGateway\OpenCartExtension\Model\Payment\ForumPay as ForumPayPayment;
 use ForumPay\PaymentGateway\OpenCartExtension\Model\Payment\OrderManager;
-use ForumPay\PaymentGateway\OpenCartExtension\Model\Ping;
 use ForumPay\PaymentGateway\OpenCartExtension\Model\Request;
+use ForumPay\PaymentGateway\OpenCartExtension\Model\TestCredentials;
 use ForumPay\PaymentGateway\OpenCartExtension\Model\Response;
 
 class ForumPay extends \Opencart\System\Engine\Controller
@@ -81,8 +81,9 @@ class ForumPay extends \Opencart\System\Engine\Controller
                 'value' => $this->model_setting_setting->getSetting('payment_forumpay')
             ],
             'admin_gateway_settings' => HTTP_CATALOG . 'extension/forumpay/admin/view/js/admin_gateway_settings.js',
-            'ping_url' => $this->url->link(
-                'extension/forumpay/payment/forumpay.ping',
+            'admin_gateway_settings_css' => HTTP_CATALOG . 'extension/forumpay/admin/view/css/admin_gateway_settings.css',
+            'test_credentials_url' => $this->url->link(
+                'extension/forumpay/payment/forumpay.testCredentials',
                 sprintf('user_token=%s', $this->session->data['user_token']),
                 true
             ),
@@ -121,14 +122,26 @@ class ForumPay extends \Opencart\System\Engine\Controller
     }
 
     /**
-     * Test API credentials from admin settings.
+     * Test API credentials and evaluate API key permissions from admin settings.
      *
      * @return void
      */
-    public function ping(): void
+    public function testCredentials(): void
     {
+        if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+            $this->response->addHeader('Allow: POST');
+            $this->serializeJsonError(
+                new ForumPayHttpException(
+                    'Method not allowed.',
+                    4005,
+                    ForumPayHttpException::HTTP_METHOD_NOT_ALLOWED
+                )
+            );
+            return;
+        }
+
         if (!$this->user->hasPermission('modify', 'extension/forumpay/payment/forumpay')) {
-            $this->serializePingError(
+            $this->serializeJsonError(
                 new ForumPayHttpException(
                     'Access denied. Admin privileges required.',
                     4003,
@@ -166,20 +179,20 @@ class ForumPay extends \Opencart\System\Engine\Controller
             null,
         );
 
-        $forumPay = new ForumPayPayment($configuration, $orderManager, $logger);
-        $ping = new Ping($forumPay, $logger);
-
         try {
-            $response = $ping->execute(new Request());
+            $forumPay = new ForumPayPayment($configuration, $orderManager, $logger);
+            $testCredentials = new TestCredentials($forumPay, $logger);
+
+            $response = $testCredentials->execute(new Request());
             if ($response !== null) {
-                $this->serializePingResponse($response->toArray());
+                $this->serializeJsonResponse($response->toArray());
             }
         } catch (ApiHttpException $e) {
-            $this->serializePingError($e, $e->getHttpCode());
+            $this->serializeJsonError($e, $e->getHttpCode());
         } catch (ForumPayHttpException $e) {
-            $this->serializePingError($e, $e->getHttpCode());
+            $this->serializeJsonError($e, $e->getHttpCode());
         } catch (ForumPayException $e) {
-            $this->serializePingError(
+            $this->serializeJsonError(
                 new ForumPayHttpException(
                     $e->getMessage(),
                     $e->getCode(),
@@ -187,8 +200,8 @@ class ForumPay extends \Opencart\System\Engine\Controller
                 ),
                 ForumPayHttpException::HTTP_BAD_REQUEST
             );
-        } catch (\Exception $e) {
-            $this->serializePingError(
+        } catch (\Throwable $e) {
+            $this->serializeJsonError(
                 new ForumPayHttpException(
                     $e->getMessage(),
                     $e->getCode(),
@@ -204,7 +217,7 @@ class ForumPay extends \Opencart\System\Engine\Controller
      * @param int $status
      * @return void
      */
-    private function serializePingResponse(array $response, int $status = 200): void
+    private function serializeJsonResponse(array $response, int $status = 200): void
     {
         Response::setHttpResponseCode($status);
         $this->response->addHeader('Content-Type: application/json');
@@ -212,11 +225,11 @@ class ForumPay extends \Opencart\System\Engine\Controller
     }
 
     /**
-     * @param \Exception $e
+     * @param \Throwable $e
      * @param int $status
      * @return void
      */
-    private function serializePingError(\Exception $e, int $status = 500): void
+    private function serializeJsonError(\Throwable $e, int $status = 500): void
     {
         if ($e instanceof ForumPayHttpException) {
             $status = $e->getHttpCode();
@@ -250,6 +263,7 @@ class ForumPay extends \Opencart\System\Engine\Controller
             );
 
             $postedOverride = trim((string) ($post[ConfigurationData::FORUMPAY_API_URL_OVERRIDE] ?? ''));
+            $postedWebhookUrl = trim((string) ($post[ConfigurationData::FORUMPAY_WEBHOOK_URL] ?? ''));
             $postedUser = trim((string) ($post[ConfigurationData::FORUMPAY_API_USER] ?? ''));
             $rawSecret = (string) ($post[ConfigurationData::FORUMPAY_API_KEY] ?? '');
             $normalizedSecret = $configuration->normalizePostedSecret($rawSecret);
@@ -284,6 +298,9 @@ class ForumPay extends \Opencart\System\Engine\Controller
 
             if (count($errors) === 0) {
                 $post[ConfigurationData::FORUMPAY_API_USER] = $postedUser;
+                $post[ConfigurationData::FORUMPAY_API_URL] = $postedApiEnv;
+                $post[ConfigurationData::FORUMPAY_API_URL_OVERRIDE] = $postedOverride;
+                $post[ConfigurationData::FORUMPAY_WEBHOOK_URL] = $postedWebhookUrl;
 
                 if ($trimmedRawSecret === Configuration::API_SECRET_MASK) {
                     $post[ConfigurationData::FORUMPAY_API_KEY] = $currentSettings[ConfigurationData::FORUMPAY_API_KEY];

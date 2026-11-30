@@ -3,29 +3,21 @@
 namespace ForumPay\PaymentGateway\OpenCartExtension\Model\Data;
 
 /**
- * Dto for ping response
+ * Dto for webhook probe response
  */
-class Ping
+class WebhookTest
 {
     /**
-     * Message
-     *
      * @var string
      */
     private string $message;
 
-    /**
-     * Ping DTO constructor
-     *
-     */
     public function __construct(string $message)
     {
         $this->message = $message;
     }
 
     /**
-     * Return empty array
-     *
      * @return array
      */
     public function toArray(): array
@@ -33,13 +25,5 @@ class Ping
         return [
             'message' => $this->message,
         ];
-    }
-
-    /**
-     * @return string
-     */
-    public function getMessage(): string
-    {
-        return $this->message;
     }
 }

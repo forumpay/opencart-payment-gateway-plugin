@@ -3,6 +3,7 @@
 namespace ForumPay\PaymentGateway\OpenCartExtension\Form;
 
 use ForumPay\PaymentGateway\OpenCartExtension\Model\Configuration;
+use ForumPay\PaymentGateway\OpenCartExtension\Model\UrlValidator;
 
 class ConfigurationData
 {
@@ -92,8 +93,16 @@ class ConfigurationData
         }
 
         if (isset($config[self::FORUMPAY_API_URL_OVERRIDE]) && $config[self::FORUMPAY_API_URL_OVERRIDE]) {
-            if (false === filter_var($config[self::FORUMPAY_API_URL_OVERRIDE], FILTER_VALIDATE_URL)) {
-                $errors[] = 'Custom environment URL must be valid URL.';
+            $error = UrlValidator::apiUrlError((string) $config[self::FORUMPAY_API_URL_OVERRIDE]);
+            if ($error !== null) {
+                $errors[] = $error;
+            }
+        }
+
+        if (isset($config[self::FORUMPAY_WEBHOOK_URL]) && $config[self::FORUMPAY_WEBHOOK_URL]) {
+            $error = UrlValidator::webhookUrlError((string) $config[self::FORUMPAY_WEBHOOK_URL]);
+            if ($error !== null) {
+                $errors[] = $error;
             }
         }
 

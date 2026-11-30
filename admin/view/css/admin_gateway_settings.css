@@ -1,0 +1,60 @@
+.forumpay-api-test-dialog {
+  max-width: 560px;
+}
+
+.forumpay-api-test-result .alert {
+  margin-bottom: 1rem;
+}
+
+.forumpay-api-test-result .alert:last-child {
+  margin-bottom: 0;
+}
+
+.forumpay-test-heading {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.6rem;
+}
+
+.forumpay-test-label {
+  font-weight: 400;
+}
+
+.forumpay-test-emphasis {
+  font-weight: 600;
+}
+
+.forumpay-permissions-list {
+  margin-top: 0.75rem;
+}
+
+.forumpay-permission-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.forumpay-permission-chip {
+  background-color: #fff;
+  border: 1px solid #c2c2c2;
+  border-radius: 2px;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: inherit;
+  padding: 0.1rem 0.35rem;
+}
+
+.forumpay-api-test-result code {
+  color: inherit;
+  font-size: inherit;
+  word-break: normal;
+}
+
+.forumpay-api-test-result .alert code:not(.forumpay-permission-chip) {
+  background-color: transparent;
+}
+
+.forumpay-api-test-result .alert code.forumpay-permission-chip {
+  background-color: #fff;
+}

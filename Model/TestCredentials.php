@@ -5,12 +5,14 @@ namespace ForumPay\PaymentGateway\OpenCartExtension\Model;
 use ForumPay\PaymentGateway\OpenCartExtension\Exception\ForumPayException;
 use ForumPay\PaymentGateway\OpenCartExtension\Exception\ForumPayHttpException;
 use ForumPay\PaymentGateway\OpenCartExtension\Logger\ForumPayLogger;
+use ForumPay\PaymentGateway\OpenCartExtension\Model\Data\WebhookPingResponse;
+use ForumPay\PaymentGateway\OpenCartExtension\Model\Payment\ApiKeyPermissionsEvaluator;
 use ForumPay\PaymentGateway\OpenCartExtension\Model\Payment\ForumPay;
 use ForumPay\PaymentGateway\PHPClient\Http\Exception\ApiExceptionInterface;
 use ForumPay\PaymentGateway\PHPClient\Http\Exception\InvalidApiResponseException;
 use ForumPay\PaymentGateway\PHPClient\Http\Exception\InvalidResponseStatusCodeException;
 
-class Ping
+class TestCredentials
 {
     /**
      * ForumPay payment model
@@ -36,10 +38,10 @@ class Ping
         $this->logger = $logger;
     }
 
-    public function execute(Request $request): ?\ForumPay\PaymentGateway\OpenCartExtension\Model\Data\Ping
+    public function execute(Request $request): ?\ForumPay\PaymentGateway\OpenCartExtension\Model\Data\TestCredentials
     {
         try {
-            $this->logger->info('Ping entrypoint called.');
+            $this->logger->info('TestCredentials entrypoint called.');
 
             try {
                 $apiEnv = $request->getRequired('apiEnv');
@@ -51,14 +53,39 @@ class Ping
 
             $apiKey = (string) $request->get('apiKey', '');
             $apiSecret = (string) $request->get('apiSecret', '');
+            $webhookUrl = (string) $request->get('webhookUrl', '');
 
-            $response = $this->forumPay->ping($apiEnv, $apiKey, $apiSecret, $apiUrlOverride);
-
+            $response = $this->forumPay->ping($apiEnv, $apiKey, $apiSecret, $apiUrlOverride, $webhookUrl);
             $this->logger->debug('Ping response.', ['response' => $response->toArray()]);
-            $this->logger->info('Ping entrypoint finished.');
 
-            return new \ForumPay\PaymentGateway\OpenCartExtension\Model\Data\Ping('OK');
+            $permissions = null;
+            try {
+                $permissions = $this->forumPay
+                    ->getMe($apiEnv, $apiKey, $apiSecret, $apiUrlOverride)
+                    ->getApiPermissions();
+            } catch (ApiExceptionInterface $e) {
+                $this->logger->logApiException($e);
+            }
+            $permissionsStatus = ApiKeyPermissionsEvaluator::evaluate($permissions);
+            $this->logger->debug('GetMe permissions evaluated.', [
+                'permissionsStatus' => $permissionsStatus,
+                'permissions' => $permissions,
+            ]);
 
+            [$webhookSuccess, $webhookPing] = WebhookPingResponse::resolveFromPingResult(
+                $response->getWebhookResult(),
+                hash('sha256', $this->forumPay->getInstanceIdentifier())
+            );
+
+            $this->logger->info('TestCredentials entrypoint finished.');
+
+            return new \ForumPay\PaymentGateway\OpenCartExtension\Model\Data\TestCredentials(
+                'OK',
+                $webhookSuccess,
+                $webhookPing,
+                $permissionsStatus,
+                $permissions
+            );
         } catch (ForumPayException $e) {
             $this->logger->error($e->getMessage(), $e->getTrace());
             throw $e;
@@ -67,10 +94,10 @@ class Ping
             throw new ForumPayHttpException($e->getMessage(), intval(0));
         } catch (InvalidResponseStatusCodeException $e) {
             $this->logger->logApiException($e);
-            throw new ForumPayHttpException($e->getMessage(),$e->getResponseStatusCode() ?? 500);
+            throw new ForumPayHttpException($e->getMessage(), $e->getResponseStatusCode() ?? 500);
         } catch (ApiExceptionInterface $e) {
             $this->logger->logApiException($e);
-            throw new ForumPayHttpException($e->getMessage(),$e->getCode() ?? 500);
+            throw new ForumPayHttpException($e->getMessage(), $e->getCode() ?? 500);
         } catch (\Exception $e) {
             $this->logger->critical($e->getMessage(), $e->getTrace());
             throw new \Exception($e->getMessage(), 500, $e);

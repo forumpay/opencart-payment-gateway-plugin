@@ -12,6 +12,8 @@ class ForumPayHttpException extends \Exception
 
     const HTTP_NOT_FOUND = 404;
 
+    const HTTP_METHOD_NOT_ALLOWED = 405;
+
     const HTTP_INTERNAL_ERROR = 500;
 
     /**

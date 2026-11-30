@@ -273,7 +273,7 @@
           </div>
           <div class="row mb-3">
             <div class="col-sm-10 offset-sm-2">
-              <button type="button" class="btn btn-primary" id="payment_forumpay_api_test" data-ping-url="{{ ping_url }}">Test API Credentials</button>
+              <button type="button" class="btn btn-primary" id="payment_forumpay_api_test" data-test-credentials-url="{{ test_credentials_url }}">Test API Credentials</button>
             </div>
           </div>
           <div class="row mb-3">
@@ -348,6 +348,21 @@
     </div>
   </div>
 </div>
+<div class="modal fade forumpay-api-test-modal" id="forumpayApiTestModal" tabindex="-1" aria-labelledby="forumpayApiTestModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered forumpay-api-test-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="forumpayApiTestModalLabel"></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body forumpay-api-test-result" id="forumpayApiTestModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+<link rel="stylesheet" href="{{ admin_gateway_settings_css }}" />
 <script>
 (function() {
   var select = document.getElementById('{{ config.name.network_processing_fee_paid_by }}');

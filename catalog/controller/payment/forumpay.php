@@ -110,8 +110,6 @@ class ForumPay extends \Opencart\System\Engine\Controller
 
     public function api(): void
     {
-        $this->isPluginEnabled(true);
-
         $request = new Request();
 
         try {
@@ -127,6 +125,10 @@ class ForumPay extends \Opencart\System\Engine\Controller
                 ForumPayHttpException::HTTP_NOT_FOUND
             );
             return;
+        }
+
+        if ($route !== 'webhook') {
+            $this->isPluginEnabled(true);
         }
 
         $logger = $this->createLogger();
